@@ -351,13 +351,17 @@ app.add_middleware(
 if (FRONTEND_DIST_DIR / "assets").exists():
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIST_DIR / "assets"), name="assets")
 
-# Serve imagens/ícones do HLL (assets do CRCON)
-_hll_assets_dir = Path(os.getenv("HLL_ASSETS_DIR", "")).expanduser()
-if not _hll_assets_dir.is_absolute():
-    # fallback: pasta relativa ao projeto (útil em dev)
-    _hll_assets_dir = BASE_DIR.parent / "hll_rcon_tool" / "assets" / "images"
-if _hll_assets_dir.exists():
-    app.mount("/hll-assets", StaticFiles(directory=_hll_assets_dir), name="hll-assets")
+# Serve ícones/imagens do HLL
+# Prioridade: dist/hll-assets (vite build copia de public/) → HLL_ASSETS_DIR env → fallback dev
+_hll_assets_mounted = False
+if (FRONTEND_DIST_DIR / "hll-assets").exists():
+    app.mount("/hll-assets", StaticFiles(directory=FRONTEND_DIST_DIR / "hll-assets"), name="hll-assets")
+    _hll_assets_mounted = True
+if not _hll_assets_mounted:
+    _hll_env = os.getenv("HLL_ASSETS_DIR", "").strip()
+    _hll_dir = Path(_hll_env).expanduser() if _hll_env else BASE_DIR.parent / "hll_rcon_tool" / "assets" / "images"
+    if _hll_dir.exists():
+        app.mount("/hll-assets", StaticFiles(directory=_hll_dir), name="hll-assets")
 
 
 def _commands(app_ref: FastAPI) -> HllRconCommands:
